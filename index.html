@@ -186,6 +186,12 @@ kbd{font-family:inherit;font-size:14px;border:1px solid var(--line);border-botto
 #toast{left:50%;transform:translateX(-50%);border-color:var(--line);top:calc(7vh + env(safe-area-inset-top,0px));bottom:auto}
 #goto.on,#toast.on{display:block}
 @media (prefers-reduced-motion:reduce){#ctl{transition:none}}
+.row.lab{row-gap:.08em}
+.row.lab>.who{display:block;margin:0;line-height:1.25;min-height:1.25em;font-size:.6em}
+.row.lab>.who[lang="ar"]{font-size:.64em}
+.who.wc{font-family:"AvvaDiapo","NSCopt","Noto Sans Coptic",sans-serif;font-weight:400;letter-spacing:.02em}
+body[data-copt="noto"] .who.wc{font-family:"NSCopt","Noto Sans Coptic",sans-serif}
+.row.solo>.who.wc{font-size:.66em}
 </style>
 </head>
 <body>
@@ -264,7 +270,8 @@ window.IMG={"i0":["data:image/webp;base64,UklGRkQ7AABXRUJQVlA4IDg7AABw+QCdASqkAa
 (function(){
 "use strict";
 var D=window.LIT, LAB=window.LAB, IMG=window.IMG, N=D.length;
-var ROLES={P:["Prêtre","الكاهن"],D:["Diacre","الشماس"],A:["Assemblée","الشعب"],C:["Chœur","المرتلون"],E:["",""]};
+var ROLES={P:["Prêtre","الكاهن","Ⲡⲓⲟⲩⲏⲃ"],D:["Diacre","الشماس","Ⲡⲓⲇⲓⲁⲕⲱⲛ"],A:["Assemblée","الشعب","Ⲡⲓⲗⲁⲟⲥ"],C:["Chœur","المرتلون","Ⲛⲓⲯⲁⲗⲧⲏⲥ"],E:["","",""]};
+var RCOP={};for(var _r in ROLES)if(ROLES[_r][2])RCOP[ROLES[_r][2].toLowerCase()]=_r;
 var HOME=[
   ["Office de l’encens","رفع بخور",2,"Oraisons, quatrains du carillon, doxologies"],
   ["Liturgie du Verbe","قداس الموعوظين",148,"Agpeya, offrande de l’agneau, Hiten, répons des lectures"],
@@ -492,7 +499,9 @@ function choose(sel){
 
 /* rendu */
 function textEl(l,t){var e=el("div","txt "+l,t);e.lang=LA[l][0];e.dir=LA[l][1];var ls=t.split("\n");if(ls.length>=2&&ls.every(function(x){return x.length<=48})){e.className+=" verse";e.dataset.n=ls.length}return e}
-function who(b,l){var r=ROLES[b.r]||ROLES.E;var name=l==="a"?r[1]:(b.rf||r[0]);if(!name)return null;var w=el("span","who",name);if(l==="a"){w.lang="ar";w.dir="rtl"}return w}
+function who(b,l){var r=ROLES[b.r]||ROLES.E;var name=l==="a"?r[1]:l==="c"?(b.rf?"":r[2]):(b.rf||r[0]);if(!name)return null;var w=el("span","who"+(l==="c"?" wc":""),name);if(l==="a"){w.lang="ar";w.dir="rtl"}if(l==="c")w.lang="cop";return w}
+/* une ligne copte qui n’est que le nom de l’intervenant (ⲠⲓⲖⲁⲟⲥ) devient l’étiquette du bloc suivant */
+var RW={"ⲡⲓⲡⲣⲉⲥⲃⲩⲧⲉⲣⲟⲥ":"P","ⲡⲓⲟⲩⲏⲃ":"P","ⲡⲓⲗⲁⲟⲥ":"A","ⲇⲓⲁⲕⲟⲛ":"D","ⲡⲓⲇⲓⲁⲕⲱⲛ":"D","pretre":"P","leprêtre":"P","prêtre":"P","diacre":"D","lediacre":"D","assemblee":"A","assemblée":"A","peuple":"A","lepeuple":"A","الكاهن":"P","الشماس":"D","الشعب":"A"};function roleWord(t){if(!t||t.length>30)return null;var k=t.normalize("NFD").replace(/[\u0300-\u036f\u0651\u064b-\u0650]/g,"").replace(/[\s:.’' ]+/g,"").toLowerCase();return RW[k]||RW[t.replace(/[\s:. ]+/g,"").toLowerCase()]||null}function liftRoles(bs){bs=bs.map(function(b){var n=null;["c","f","a"].forEach(function(l){if(!b[l])return;var ls=b[l].split("\n");if(ls.length>1){var k=roleWord(ls[0]);if(k&&(!b.r||b.r===k)){if(!n){n={};for(var p in b)n[p]=b[p]}n[l]=ls.slice(1).join("\n");n.r=k}}});return n||b});var o=[];for(var i=0;i<bs.length;i++){var b=bs[i],ls=["c","f","a"].filter(function(l){return b[l]});var k=ls.length===1&&roleWord(b[ls[0]]);if(k){var nb=bs[i+1]&&!bs[i+1].x?i+1:(o.length&&!o[o.length-1].x?-1:null);if(nb===i+1&&!bs[i+1].r){var n={};for(var p in bs[i+1])n[p]=bs[i+1][p];n.r=k;bs=bs.slice();bs[i+1]=n}else if(nb===-1&&!o[o.length-1].r){var m={};for(var q in o[o.length-1])m[q]=o[o.length-1][q];m.r=k;o[o.length-1]=m}continue}o.push(b)}return o}
 function isHead(b){return !!(b.x&&b.f&&b.f.length<80&&b.f.indexOf("\n")<0&&(!b.s||b.s>=28))}
 function raw(b){return ["c","f","a"].filter(function(l){return b[l]})}
 function nlines(b){return Math.max.apply(null,raw(b).map(function(l){return b[l].split("\n").length}))}
@@ -577,7 +586,7 @@ function render(){
   }
   renderSteps(s);
   if(cur===1){renderHome(page);return fitSoon()}
-  var blocks=mergeStacks(s.b||[]);
+  var blocks=mergeStacks(liftRoles(s.b||[]));
   if(s.g){blocks=blocks.filter(function(b,i){return i===0&&b.x&&!/^\s*\d+\s*\/\s*\d+\s*$/.test(b.f||"")})}
   var solos=blocks.filter(function(b){return !isHead(b)&&langsOf(b).length<2});
   if(solos.some(function(b){return len(b)>160}))page.classList.add("left");
@@ -598,18 +607,16 @@ function render(){
       ["f","a","c"].forEach(function(l){if(b[l]&&prefs.lang[l])row.appendChild(textEl(l,b[l]))});
     }else if(ls.length>=2&&cols.length>=2&&(!b.x||ls.every(function(l){return b[l].length<70&&b[l].indexOf("\n")<0}))){
       row=el("div","row"+roleCls+(b.x?" tl":""));row.style.gridTemplateColumns=gtc;
+      if(b.r){var labs=cols.map(function(l){return b[l]?who(b,l):null});
+        if(labs.some(function(w){return w})){row.className+=" lab";labs.forEach(function(w){row.appendChild(w||el("span","who"))})}}
       cols.forEach(function(l){
         var cell=el("div");
-        if(b[l]){
-          var tx=textEl(l,b[l]);
-          if(b.r&&(l==="f"||l==="a"||(l==="c"&&!prefs.lang.f))){var w=who(b,l);if(w)tx.insertBefore(w,tx.firstChild)}
-          cell.appendChild(tx);
-        }
+        if(b[l])cell.appendChild(textEl(l,b[l]));
         row.appendChild(cell);
       });
     }else{
       row=el("div","row solo"+roleCls+(len(b)>160?" long":""));
-      if(b.r){var w1=who(b,"f");if(w1)row.appendChild(w1)}
+      if(b.r){var l1=["f","a","c"].filter(function(l){return b[l]&&prefs.lang[l]})[0]||"f";var w1=who(b,l1)||who(b,"f");if(w1)row.appendChild(w1)}
       ["f","a","c"].forEach(function(l){if(b[l]&&prefs.lang[l])row.appendChild(textEl(l,b[l]))});
     }
     if(b.r)row.style.setProperty("--role","var(--r"+(ROLES[b.r]?b.r:"E")+")");
@@ -658,7 +665,7 @@ function stepOf(n){
 var OFS=["Encens","Parole","Croyants","Communion","Tasbeha"];
 function abbr(t,n){if(t.length<=n+1)return t;var w=t.split(" ");if(w.length>1&&n>=4)return w.map(function(x){return x.length>n?x.slice(0,n)+".":x}).join(" ");return t.slice(0,Math.max(1,n))+"."}
 function renderSteps(){
-  var box=$("#top .stp");box.innerHTML="";
+  var box=$("#top .stp");box.innerHTML="";delete box.dataset.o;
   var v=stepOf(cur);if(v<0||cur===1)return;
   var oi=Math.floor(v/100),o=STEPS.O[oi],k=v%100;
   if(!o.s.length&&k>=98){box.appendChild(el("span","of",o.n));return}
