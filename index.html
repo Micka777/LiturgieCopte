@@ -702,25 +702,47 @@ function renderHome(page){
 /* ajustement automatique de la taille */
 var fitT;
 function fitSoon(){cancelAnimationFrame(fitT);fitT=requestAnimationFrame(fit)}
-function fit(){
+window.__fit=function(){return fit()};function fit(){
   var page=$("#page"), box=$("#zone");
   var H=box.clientHeight, Wd=box.clientWidth;
-  var hi=Math.min(innerHeight*.11,innerWidth*.06)*prefs.scale, lo=8;
-  if(hi<lo)hi=lo;
-  for(var i=0;i<10;i++){
-    var mid=(lo+hi)/2;page.style.fontSize=mid+"px";
-    if(page.scrollHeight<=H&&page.scrollWidth<=Wd+1)lo=mid;else hi=mid;
+  var top=Math.min(innerHeight*.11,innerWidth*.06)*prefs.scale;if(top<8)top=8;
+  function ok(fs){page.style.fontSize=fs+"px";return page.scrollHeight<=H&&page.scrollWidth<=Wd+1}
+  function srch(lo,hi,n){for(var i=0;i<n;i++){var m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}return lo}
+  var best=srch(8,top,10);
+  /* largeur des colonnes : on cherche la répartition qui permet le plus grand texte */
+  var rows=Array.prototype.slice.call(page.querySelectorAll(".row")).filter(function(r){return /fr/.test(r.style.gridTemplateColumns)});
+  if(rows.length&&best<top*0.99){
+    var w=rows[0].style.gridTemplateColumns.split(" ").map(parseFloat),nc=w.length;
+    if(nc>=2&&rows.every(function(r){return r.style.gridTemplateColumns.split(" ").length===nc})){
+      var sum=w.reduce(function(a,b){return a+b},0);w=w.map(function(x){return x/sum});
+      var setW=function(v){var g=v.map(function(x){return x.toFixed(4)+"fr"}).join(" ");rows.forEach(function(r){r.style.gridTemplateColumns=g})};
+      var bw=w.slice();
+      for(var round=0;round<3;round++){
+        var improved=false,cands=[];
+        for(var c=0;c<nc;c++)[1.3,0.77,1.12,0.9].forEach(function(f){var v=bw.slice();v[c]*=f;cands.push(v)});
+        cands.push(bw.map(function(){return 1}));
+        for(var k=0;k<cands.length;k++){
+          setW(cands[k]);
+          if(ok(best*1.02)){var nb=srch(best*1.02,top,7);if(nb>best){best=nb;bw=cands[k];improved=true}}
+        }
+        if(!improved)break;
+      }
+      setW(bw);
+    }
   }
-  page.style.fontSize=lo+"px";
+  page.style.fontSize=best+"px";
   var vs=page.querySelectorAll(".verse");
   if(vs.length){
     var wraps=function(){for(var i=0;i<vs.length;i++){var e=vs[i],lh=parseFloat(getComputedStyle(e).lineHeight);if(Math.round(e.getBoundingClientRect().height/lh)>+e.dataset.n)return true}return false};
     if(wraps()){
-      var a=8,b2=lo;
-      for(var j=0;j<9;j++){var m=(a+b2)/2;page.style.fontSize=m+"px";if(wraps())b2=m;else a=m}
-      page.style.fontSize=((a>=lo*0.75||a>=innerHeight*0.042)?a:lo)+"px";
+      var a=best*0.94,b2=best;
+      page.style.fontSize=a+"px";
+      if(!wraps()){for(var j=0;j<6;j++){var m=(a+b2)/2;page.style.fontSize=m+"px";if(wraps())b2=m;else a=m}page.style.fontSize=a+"px"}
+      else page.style.fontSize=best+"px";
     }
   }
+  /* si la mise en page a bougé juste après (en-tête, polices), on refait une fois */
+  if(!fit._again){requestAnimationFrame(function(){var p=$("#page"),z=$("#zone");if(p.scrollHeight>z.clientHeight+1||p.scrollWidth>z.clientWidth+1){fit._again=1;try{fit()}finally{fit._again=0}}})}
 }
 addEventListener("resize",fitSoon);
 document.querySelector("#top .lect").addEventListener("click",function(){openLect()});
