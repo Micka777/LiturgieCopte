@@ -724,7 +724,7 @@ function render(){
         if(labs.some(function(w){return w})){row.className+=" lab";labs.forEach(function(w){row.appendChild(w||el("span","who"))})}}
       cols.forEach(function(l){
         var cell=el("div");
-        if(b[l])cell.appendChild(textEl(l,b[l]));
+        if(b[l])cell.appendChild(textEl(l,CMID[cur]&&l!=="c"?b[l].replace(/\s*\n\s*/g," "):b[l]));
         row.appendChild(cell);
       });
     }else{
