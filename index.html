@@ -207,6 +207,10 @@ body[data-copt="noto"] .who.wc{font-family:"NSCopt","Noto Sans Coptic",sans-seri
 .tile.feast,.pill.feast{background:#6e1a26;border-color:#e0a03a;box-shadow:0 0 0 2px rgba(224,160,58,.35)}
 .tile.feast .tf,.pill.feast .tf{color:#fff}
 .tile.feast .ta,.pill.feast .ta{color:#f3d9b0}
+.quad,.quad.wr{grid-template-columns:auto auto!important;justify-content:space-between}
+.quad .qv .txt+.txt{margin-top:.12em}
+.quad .qv .txt.c{font-weight:700}
+.quad .rf .txt.f,.quad .rf .txt.a{font-style:italic;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -578,15 +582,34 @@ function compatible(g,c){
 }
 var CURHD="";
 var FOOT=/^\s*(Chants de l.Eucharistie et des Saints|Louange de Minuit)\s*•/;
-function isFoot(b){return !!(b.x&&b.f&&!b.c&&!b.a&&FOOT.test(b.f)&&b.f.length<140)}
-function footOf(bs){for(var i=0;i<bs.length;i++)if(isFoot(bs[i]))return bs[i].f.replace(/\s*\n\s*/g," ");return ""}
+function isFoot(b){return !!(b.x&&b.f&&!b.c&&FOOT.test(b.f)&&b.f.length<140&&(b.a||"").length<80)}
+function footOf(bs){for(var i=0;i<bs.length;i++)if(isFoot(bs[i]))return (bs[i].f+(bs[i].a?" "+bs[i].a:"")).replace(/\s*\n\s*/g," ");return ""}
 function versesOf(t){var out=[],c=null;t.split("\n").forEach(function(x){var m=/^\s*(\d{1,2})\s*[.)\-]\s*\S/.exec(x);if(m){c={n:+m[1],l:[x.trim()]};out.push(c)}else if(c)c.l.push(x);else{c={n:0,l:[x]};out.push(c)}});return out}
-/* cantiques : couplets numérotés -> grille 2×2 dans l'ordre */
-function quadify(bl){var out=[],buf=[];
-  function flush(){var vs=[];buf.forEach(function(b){vs=vs.concat(versesOf(b.f))});
-    if(vs.length>=2&&vs.every(function(v){return v.n>0})){vs.sort(function(a,b){return a.n-b.n});out.push({q:vs.map(function(v){return v.l.join("\n")})})}else out=out.concat(buf);buf=[]}
-  bl.forEach(function(b){if(!isHead(b)&&b.f&&!b.c&&!b.a&&/^\s*\d{1,2}\s*[.)\-]\s*\S/.test(b.f))buf.push(b);else{if(buf.length)flush();out.push(b)}});
-  if(buf.length)flush();return out}
+/* cantiques : couplets numérotés (français ou arabe), refrain, ligne copte -> grille dans l'ordre */
+function vnum(x,l){var m=(l==="a"?/^\s*([٠-٩]{1,2}|\d{1,2})\s*[.)\-]?\s*\S/:/^\s*(\d{1,2})\s*[.)\-]\s*\S/).exec(x);if(!m)return 0;return +m[1].replace(/[٠-٩]/g,function(c){return c.charCodeAt(0)-0x660})}
+function qparse(b){
+  var mk=b.f&&b.a&&/^\s*\(?\s*(\d|ter|bis)\s*\)?\s*$/i.test(b.f)?b.f.trim():"";
+  var l=b.f&&!b.a?"f":(b.a&&(!b.f||mk)?"a":null);if(!l)return null;
+  var ls=b[l].split("\n"),items=[],cu=null,pre=[];
+  ls.forEach(function(x){if(!x.trim())return;var n=vnum(x,l);if(n){cu={n:n,t:[x.trim()]};items.push(cu)}else if(cu)cu.t.push(x.trim());else pre.push(x.trim())});
+  var rf=null;
+  if(pre.length){if(/^\s*(refrain|القرار|المرد|مرد)/i.test(pre[0]))rf={t:pre};else return null}
+  if(mk&&rf)rf.t[rf.t.length-1]+=" "+mk;
+  if(!items.length&&!rf)return null;
+  var cl=b.c?b.c.split("\n").map(function(s){return s.trim()}).filter(Boolean):[];
+  if(cl.length){if(rf)rf.c=cl.join("\n");else if(cl.length===items.length)items.forEach(function(v,i){v.c=cl[i]});else items.forEach(function(v){v.c=cl[0]})}
+  return {l:l,items:items,rf:rf,b:b};
+}
+function quadify(bl){
+  if(cur<7526||cur>N)return bl;
+  var out=[],buf=[];
+  function flush(){var vs=[],rf=null,l=buf[0].l,ok=true;
+    buf.forEach(function(p){if(p.l!==l)ok=false;vs=vs.concat(p.items);if(p.rf&&!rf)rf=p.rf});
+    if(ok&&vs.length+(rf?1:0)>=2){vs.sort(function(a,b){return a.n-b.n});out.push({q:vs,qr:rf,ql:l})}
+    else buf.forEach(function(p){out.push(p.b)});buf=[]}
+  bl.forEach(function(b){var p=!isHead(b)?qparse(b):null;if(p)buf.push(p);else{if(buf.length)flush();out.push(b)}});
+  if(buf.length)flush();return out;
+}
 function mergeStacks(bl){
   var out=[],i=0;
   while(i<bl.length){
@@ -682,7 +705,10 @@ function render(){
     return (mx*GW[l]).toFixed(1)+"fr";
   }).join(" ");
   blocks.forEach(function(b){
-    if(b.q){var qd=el("div","quad");b.q.forEach(function(v){qd.appendChild(textEl("f",v))});page.appendChild(qd);return}
+    if(b.q){var qd=el("div","quad"+(b.qr?" wr":""));if(b.ql==="a")qd.dir="rtl";
+      if(b.qr){var rc=el("div","qv rf");rc.style.gridRow="1 / span "+Math.max(1,b.q.length);rc.style.gridColumn="1";rc.appendChild(textEl(b.ql,b.qr.t.join("\n")));if(b.qr.c)rc.appendChild(textEl("c",b.qr.c));qd.appendChild(rc)}
+      b.q.forEach(function(v){var d=el("div","qv");if(b.qr)d.style.gridColumn="2";d.appendChild(textEl(b.ql,v.t.join("\n")));if(v.c)d.appendChild(textEl("c",v.c));qd.appendChild(d)});
+      page.appendChild(qd);return}
     var ls=langsOf(b);if(!ls.length)return;
     var row;
     var roleCls=b.r?" role":"";
