@@ -885,6 +885,7 @@ function buildIdx(){IDX=D.map(function(s){var parts=[];(s.b||[]).forEach(functio
 var sel=-1;
 function doSearch(){
   var q=norm($("#q").value.trim()), box=$("#results");box.innerHTML="";sel=-1;
+  if(/^\d{1,4}$/.test(q)){var gn=+q;if(gn>=1&&gn<=N){var gb=el("button","res",null);gb.appendChild(el("b",null,"Aller à la diapo "+gn));var gl=S(gn).t!=null?LAB[S(gn).t]:null;if(gl)gb.appendChild(el("span",null," — "+gl[0]));gb.addEventListener("click",function(){closeOv();go(gn)});box.appendChild(gb)}else box.appendChild(el("p",null,"Pas de diapo "+gn+" (1 à "+N+")"));return}
   if(q.length<2){box.appendChild(el("p",null,"Tapez au moins deux lettres. Entrée ouvre le premier résultat."));return}
   if(!IDX)buildIdx();
   var words=q.split(/\s+/),out=[];
