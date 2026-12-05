@@ -214,6 +214,8 @@ body[data-copt="noto"] .who.wc{font-family:"NSCopt","Noto Sans Coptic",sans-seri
 html,body{touch-action:pan-x pan-y pinch-zoom}
 .row.cbig.cmid{font-size:1.45em;margin-top:.9em}
 .row.cbig.cmid+.row.cbig.cmid{margin-top:.35em}
+body.tv169{background:#000;display:flex;align-items:center}
+body.tv169 #app{height:min(100%,calc(100vw * 9 / 16));width:100%;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -279,6 +281,8 @@ html,body{touch-action:pan-x pan-y pinch-zoom}
     <button class="tog" data-th="dark">Lapis</button><button class="tog" data-th="light">Ivoire</button></div>
   <div class="opt"><span class="lab">Numéro de diapo</span>
     <button class="tog" data-num="1">Afficher</button><button class="tog" data-num="0">Masquer</button></div>
+  <div class="opt"><span class="lab">Format télé</span>
+    <button class="tog" data-tv="0">Écran entier</button><button class="tog" data-tv="1">16:9 (zoom télé)</button></div>
   <div class="opt"><span class="lab">Reprendre</span><button class="tog" id="resume"></button></div>
 </div></div>
 <script>
@@ -1028,6 +1032,11 @@ render();
 loadLect(function(){autoToday();render()});
 setTimeout(function(){toast("Appuyez sur ? pour voir les raccourcis")},600);
 })();
+</script>
+<script>
+(function(){function k(){try{return localStorage.getItem("lit.tv")==="1"}catch(e){return false}}
+function ap(on){document.body.classList.toggle("tv169",on);document.querySelectorAll("[data-tv]").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.tv==="1")===on))});setTimeout(function(){dispatchEvent(new Event("resize"))},30)}
+ap(k());document.querySelectorAll("[data-tv]").forEach(function(b){b.addEventListener("click",function(){var on=b.dataset.tv==="1";try{localStorage.setItem("lit.tv",on?"1":"0")}catch(e){}ap(on)})})})();
 </script>
 <script>
 if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
