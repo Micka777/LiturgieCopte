@@ -216,6 +216,8 @@ html,body{touch-action:pan-x pan-y pinch-zoom}
 .row.cbig.cmid+.row.cbig.cmid{margin-top:.35em}
 body.tv169{background:#000;display:flex;align-items:center}
 body.tv169 #app{height:min(100%,calc(100vw * 9 / 16));width:100%;background:var(--bg)}
+html.tele #bar,html.tele #ctl,html.tele #toast,html.tele #goto,html.tele .ov{display:none!important}
+html.tele #main{cursor:none}
 </style>
 </head>
 <body>
@@ -475,6 +477,22 @@ function synDay(){
 }
 /* fêtes du jour : les boutons correspondants ressortent en couleur */
 var FEASTRX=[];window.__ev=function(s){return eval(s)};
+/* ---- mode télé (?tele) : la page de l'écran externe suit la page de l'iPad ---- */
+var TELE=/[?&]tele\b/.test(location.search);
+var SYNC=null;try{SYNC=new BroadcastChannel("lit-sync")}catch(e){}
+function syncOut(){if(TELE)return;var m={cur:cur,sel:LSEL||null,t:Date.now()};try{localStorage.setItem("lit.sync",JSON.stringify(m))}catch(e){}if(SYNC)try{SYNC.postMessage(m)}catch(e){}}
+var lastSel="";
+function syncIn(m){if(!TELE||!m||!m.cur)return;
+  var js=JSON.stringify(m.sel||null);
+  function show(){cur=m.cur;render()}
+  if(js!==lastSel){lastSel=js;loadLect(function(){if(m.sel){LSEL=m.sel;buildVS()}show()})}else show()}
+if(TELE){
+  document.documentElement.classList.add("tele");
+  if(SYNC)SYNC.onmessage=function(e){syncIn(e.data)};
+  addEventListener("storage",function(e){if(e.key==="lit.sync")try{syncIn(JSON.parse(e.newValue))}catch(x){}});
+  setTimeout(function(){try{syncIn(JSON.parse(localStorage.getItem("lit.sync")))}catch(x){}},300);
+}else{var _rd=render;render=function(){_rd();syncOut()}}
+
 function feastRx(){
   var out=[],c=null,off=null;
   if(LSEL&&LSEL.date){var dt=dateOf(LSEL.date);c=coptic(dt);off=daysBetween(easter(dt.getFullYear()),dt)}
