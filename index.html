@@ -522,12 +522,12 @@ function feastRx(){
 }
 function setSel(sel,quiet){LSEL=sel;store("lit.lect",sel);buildVS();if(!quiet)toast("Lectures : "+selLabel());render()}
 function selLabel(){if(!LSEL||!LSEL.pk)return "aucune";return dayName(LSEL.pk,LSEL.i)+(LSEL.date?" ("+frDate(dateOf(LSEL.date))+")":"")}
-function effDate(){var d=new Date();if(d.getHours()>=18)d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,12);return d}
+function effDate(){var d=new Date();if(d.getHours()>=16)d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,12);return d}
 function autoToday(force){
   var t=isoOf(effDate());
   if(!force&&LSEL&&LSEL.pk&&(LSEL.date===t||LSEL.manual===t)){buildVS();return}
   var r=resolve(effDate());
-  if(r.pk)setSel({pk:r.pk,i:r.i,date:t,inc:new Date().getHours()>=18?"V":"M"},true);
+  if(r.pk)setSel({pk:r.pk,i:r.i,date:t,inc:new Date().getHours()>=16?"V":"M"},true);
   else{LSEL=null;buildVS()}
 }
 function goSection(key){
