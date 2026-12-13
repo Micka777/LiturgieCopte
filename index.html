@@ -7,10 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Liturgie">
-<meta name="theme-color" content="#122039">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+
 
 
 
@@ -223,6 +224,8 @@ body.tv169{background:#000;display:flex;align-items:center}
 body.tv169 #app{height:min(100%,calc(100vw * 9 / 16));width:100%;background:var(--bg)}
 html.tele #bar,html.tele #ctl,html.tele #toast,html.tele #goto,html.tele .ov{display:none!important}
 html.tele #main{cursor:none}
+:root[data-theme="dark"]{--bg:#000;--bg2:#000;--tile:#101624}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#000;--bg2:#000;--tile:#101624}}
 #page.vc{min-height:100%;display:flex;flex-direction:column;justify-content:center}
 .row.side3{justify-content:space-between;column-gap:1.2em}
 .cside{font-size:1.3em;text-align:center;align-self:center}
@@ -705,7 +708,7 @@ function tileEl(cls,f,a,k,sub){
 function render(){
   FEASTRX=feastRx();
   var s=S(cur), page=$("#page"), aside=$("#aside"), bg=$("#bgimg");
-  page.innerHTML="";aside.innerHTML="";$("#bar").innerHTML="";aside.className="";bg.style.backgroundImage="";page.className="";
+  page.innerHTML="";aside.innerHTML="";$("#bar").innerHTML="";aside.className="";aside.style.display="";bg.style.backgroundImage="";page.className="";
   /* en-tête */
   var top=$("#top"), lab=s.t!=null?LAB[s.t]:null;
   top.querySelector(".tf").textContent=lab?lab[0]:"";
@@ -860,6 +863,7 @@ function renderHome(page){
 var fitT;
 function fitSoon(){cancelAnimationFrame(fitT);fitT=requestAnimationFrame(fit)}
 window.__fit=function(){return fit()};function fit(){
+  var asd=$("#aside");if(asd&&asd.children.length&&!fit._noA){var run=function(){fit._noA=1;try{fit()}finally{fit._noA=0}return parseFloat($("#page").style.fontSize)};asd.style.display="";var bA=run();asd.style.display="none";var bN=run();if(bN<bA*1.04){asd.style.display="";run()}return}
   var page=$("#page"), box=$("#zone");
   var H=box.clientHeight, Wd=box.clientWidth;
   var top=Math.min(innerHeight*.11,innerWidth*.06)*prefs.scale;if(top<8)top=8;
